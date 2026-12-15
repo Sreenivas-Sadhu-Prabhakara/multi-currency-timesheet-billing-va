@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Multi-currency timesheet &amp; billing app for Philippine VA teams · Open MSME</title>
+<meta name="description" content="Free offline app for Philippine virtual-assistant agencies: track hours per client, invoice in the client's currency with the exchange rate stored on every line, reconcile Wise, Payoneer and GCash payouts, and keep a peso income log on a gross-receipts basis. No account, no network calls.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Multi-currency timesheet &amp; billing app for Philippine VA teams">
+<meta property="og:description" content="Hours per client, invoices in the client's currency, payouts reconciled against the receipt, and a peso income log where every figure traces back to the rate that produced it.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<script src="assets/theme-init.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="./">
+      <span class="dot"></span>
+      <b>Open MSME</b>
+      <span class="tag">VA timesheet &amp; billing</span>
+    </a>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" data-themer type="button">Theme</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="eyebrow">Services &amp; outsourcing · Philippines</div>
+      <h1>Multi-currency timesheet &amp; billing for VA teams</h1>
+      <p class="lede">Track hours per client, invoice in the client&rsquo;s own currency, and record what actually landed from Wise, Payoneer or GCash &mdash; so the peso income log at the end has a receipt behind every single figure. Nothing is fetched, nothing is sent, and nothing leaves the device.</p>
+      <div class="who">
+        <span class="pill">VA agency owners and offshore teams billing international clients by the hour</span>
+        <span class="pill reg">On-device only</span>
+        <span class="pill reg">No account</span>
+        <span class="pill reg">No network calls</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="card">
+      <div class="prose">
+        <h2>What it does</h2>
+        <p>A VA agency in Manila bills a client in Auckland $25 an hour, a client in Tokyo in yen, and one in Makati in pesos. At the end of the month there are hours in three places, an invoice in each currency, three payout receipts with three different fees and three different exchange rates, and a bookkeeper who wants one number in pesos. Today that reconciliation happens in a spreadsheet, by hand, with a calculator and three browser tabs.</p>
+        <p>This app does the four steps in one place: <strong>track the hours</strong>, <strong>bill them</strong>, <strong>record what arrived</strong>, and <strong>show the pesos</strong> &mdash; and it keeps, next to every peso figure, the foreign amount, the fee and the exact rate that produced it.</p>
+
+        <h3>Hours, with the rounding rule the contract actually says</h3>
+        <p>One clock at a time, so two clients can never be billed for the same minute. Each client carries their own billing increment &mdash; exact seconds, the minute, six minutes (a tenth of an hour), the quarter hour, the half hour or the hour &mdash; rounded to the nearest, always up, or always down. The app shows you what the rule does before you save it: <em>68 minutes worked bills as 1.25 h = USD 31.25</em>.</p>
+        <p>Rounding is applied to the <strong>grouped invoice line</strong>, not to each entry. Eight separate nine-minute entries are 72 minutes of work; rounding each one to the nearest quarter hour would bill the client for two hours. Grouping first and rounding the group bills 1.25 hours, which is what the contract means.</p>
+
+        <h3>Idle time it asks about, instead of assuming</h3>
+        <p>The app can honestly observe two things: whether its own window has been touched, and whether the operating system put it in the background. That is all. It takes <strong>no screenshots</strong>, logs <strong>no keystrokes</strong>, and watches <strong>no other program</strong> &mdash; so it cannot know that forty minutes spent writing in a client&rsquo;s own Google Doc was work.</p>
+        <p>So it never deducts anything by itself. After a quiet stretch it asks &mdash; <em>&ldquo;Were you working on this client for the last 25m?&rdquo;</em> &mdash; says which of the two things it noticed, and you answer. Whatever you take off stays visible on the timesheet and in the invoice annex, rather than disappearing into a smaller number.</p>
+
+        <h3>Invoices that reproduce, to the centavo</h3>
+        <p>An invoice is raised in the client&rsquo;s currency from the unbilled hours. Every line stores the inputs it was built from &mdash; the billable seconds, the agreed rate per hour, and <strong>the exchange rate used</strong> &mdash; and the amounts are derived from those on the spot. Nothing is stored as a result that could later drift away from the figures that produced it, and no rate is ever looked up again.</p>
+        <p>Open the same invoice in two years and it states the same pesos it stated the day it was sent. Change the rate book tomorrow and a document already issued does not move. A line can carry its own rate, so a retainer fixed when the contract was signed can sit on the same invoice as overtime converted at this month&rsquo;s rate.</p>
+
+        <h3>Payouts reconciled against the receipt</h3>
+        <p>You enter what the receipt says: the gross the client sent, the fee the provider took, the rate it applied, and &mdash; if you have it &mdash; the pesos that actually landed. The app matches the payout to that client&rsquo;s open invoices oldest-first, leaves any surplus visibly unallocated rather than pushing it somewhere, and then separates the reasons the figures differ:</p>
+        <ul>
+          <li><strong>the fee</strong>, which is stated;</li>
+          <li><strong>the exchange difference</strong> between the rate on the invoice and the rate on the payout &mdash; the real cost of being paid three weeks later;</li>
+          <li><strong>the variance</strong> between what landed and what the stated fee and rate imply &mdash; which is usually a spread the provider did not show you, or a second fee taken on the peso side.</li>
+        </ul>
+        <p>Add those up per channel and you get the one comparison that means anything: what Wise actually costs you against what Payoneer actually costs you, as a percentage, on your own transfers.</p>
+
+        <h3>A peso income log on a receipts basis</h3>
+        <p>Philippine percentage tax and VAT are stated on <strong>gross receipts</strong>, so income here is recognised when the money lands, not when the invoice goes out. An invoice that has been sent and not paid is shown separately, labelled <em>not income yet</em>. The log is one row per receipt, by quarter, with the client, the channel, the foreign amount, the fee, the exact rate, the pesos, and whether that peso figure was <strong>confirmed against a statement or only computed</strong> &mdash; because a return should not be filed off estimates. It exports as CSV for the bookkeeper.</p>
+
+        <h2>Money, exactly</h2>
+        <p>Currency arithmetic is the whole risk in a tool like this, so it is worth stating what the code does.</p>
+        <ul>
+          <li>Every amount is an <strong>integer count of minor units</strong> carrying its own currency. There is no <code>double</code> anywhere near a currency figure &mdash; binary floating point cannot represent <code>0.01</code> at all, so a long column of it drifts.</li>
+          <li><strong>Each currency uses its own ISO&nbsp;4217 exponent</strong>, never a flat two. Japanese yen and Korean won have no minor unit; Kuwaiti dinar, Bahraini dinar and Omani rial have three digits. Code that hard-codes <code>&times;&nbsp;100</code> reports a &yen;50,000 invoice as &yen;500.</li>
+          <li><strong>Two currencies cannot be added.</strong> <code>USD 100 + PHP 100</code> throws rather than compiling, because a tool that allows it will eventually print the answer on an invoice.</li>
+          <li>A rate is stored as <strong>an integer and a scale</strong> &mdash; <code>56.2345</code> is <code>562345</code> with scale <code>4</code> &mdash; together with its date and where it came from. That is the same number on every machine forever.</li>
+          <li>A conversion is <strong>one exact rational</strong>: <code>amount &times; rate &times; 10^targetExponent / 10^(sourceExponent + scale)</code>, computed in arbitrary-precision integers and <strong>rounded half-up exactly once, at the end</strong>. Both exponents appear because the minor units at the two ends of a conversion are different sizes.</li>
+          <li>An invoice total is <strong>the sum of its rounded lines</strong>, and its peso total is the sum of the per-line conversions &mdash; so the column a client reads adds up. Converting the total instead would differ from the lines by a centavo or two, and an invoice whose column does not add up gets queried.</li>
+          <li>A mixed-currency total <strong>demands a rate for every foreign amount</strong> and refuses to produce a number without one, because a total that quietly drops a line is worse than no total at all.</li>
+        </ul>
+
+        <h2>The rules it works with</h2>
+        <p>The app <strong>records and totals</strong>. It does not file anything, submit anything, or give advice, and every rate and threshold below is a field you set, labelled <em>check current rules</em> &mdash; they change by statute, and an app that hard-codes them is wrong the day they move.</p>
+        <table>
+          <thead><tr><th>Rule</th><th>How this app treats it</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Gross receipts basis</strong></td>
+              <td>Income is recognised when the money arrives. The log is built from payouts; sent-but-unpaid invoices are reported separately as not income yet.</td>
+            </tr>
+            <tr>
+              <td><strong>Section 108(B)(2), NIRC of 1997 (as amended)</strong> &mdash; VAT zero-rating of services rendered to a person doing business outside the Philippines, paid in acceptable foreign currency and accounted for under <strong>Bangko Sentral ng Pilipinas</strong> rules</td>
+              <td>A per-client switch, <strong>set by the owner, not by the app</strong>. Receipts from clients marked zero-rated are totalled separately each quarter, and the payout channel &mdash; including whether it was a BSP-supervised e-wallet such as GCash &mdash; stays on every row.</td>
+            </tr>
+            <tr>
+              <td><strong>Section 116, NIRC</strong> &mdash; percentage tax on gross receipts</td>
+              <td>Default 3.00%, <strong>editable</strong>. The rate was temporarily lowered and then restored, which is exactly why it is a field and not a constant.</td>
+            </tr>
+            <tr>
+              <td><strong>RA 10963 (the TRAIN law)</strong> &mdash; the &#8369;3,000,000 VAT registration threshold and the optional 8% flat rate on gross receipts above &#8369;250,000</td>
+              <td>Threshold, rate and allowance are all <strong>editable fields</strong>. The app shows your rolling twelve-month receipts as a percentage of the threshold you entered, and says something once you are inside 20% of it.</td>
+            </tr>
+            <tr>
+              <td><strong>BIR Forms 1701Q, 1701A, 2551Q, 2550Q</strong></td>
+              <td>Named so you know which return the figures feed. The app <strong>fills in and submits none of them</strong>, and deliberately states <strong>no deadlines</strong> &mdash; check the BIR&rsquo;s current filing calendar.</td>
+            </tr>
+            <tr>
+              <td><strong>Invoice numbering</strong>, which the BIR sets when it approves a taxpayer&rsquo;s own invoices</td>
+              <td>The app suggests <code>&lt;year&gt;-&lt;serial&gt;</code> and lets you type your own series over it. A cancelled invoice keeps its number, marked cancelled, so the series has no hole in it.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>No section number, form number, rate or deadline is asserted anywhere in the app that is not named in this table.</p>
+
+        <h2>Build &amp; run</h2>
+        <p>Flutter 3.44 or newer with Dart 3.12. One runtime dependency.</p>
+<pre><code>git clone https://github.com/Sreenivas-Sadhu-Prabhakara/multi-currency-timesheet-billing-va.git
+cd multi-currency-timesheet-billing-va
+
+flutter pub get
+flutter run -d chrome            # or any connected device
+
+flutter test                     # 191 tests
+flutter analyze
+dart format --output=none --set-exit-if-changed .</code></pre>
+        <p>Only the <code>web</code> platform folder is in the repository. For a phone or a desktop build, run <code>flutter create --platforms=android,ios,macos,windows,linux .</code> first &mdash; nothing in the app is platform-specific.</p>
+
+        <h2>What it stores</h2>
+        <p>One JSON document on the device, holding your clients, hours, invoices, payouts, rates and tax parameters. That is all there is.</p>
+        <p>There is no account, no server, no sync and no analytics, and the app makes <strong>no network calls at all</strong> &mdash; a test in the repository fails the build if a socket, an HTTP client or even a URL appears anywhere in the source, and the font is bundled rather than fetched, because Flutter&rsquo;s web engine otherwise downloads a fallback from Google&rsquo;s servers for any glyph it cannot draw. Nothing about your clients, your rates or your income is sent anywhere by this app.</p>
+        <p>Because the book is only on the device, export it regularly: settings holds a CSV of the income log, a CSV of the timesheet, and a readable JSON backup of the whole book.</p>
+      </div>
+
+      <h2>Features</h2>
+      <div class="featgrid">
+        <div class="feat">
+          <h3>Per-client billing terms</h3>
+          <p>Currency, hourly rate, billing increment and rounding direction, with a worked example of what the rule does to a real 68-minute session before you save it.</p>
+        </div>
+        <div class="feat">
+          <h3>Nineteen currencies, each with its own exponent</h3>
+          <p>Including the zero-decimal ones (JPY, KRW, VND) and the three-decimal ones (KWD, BHD, OMR), because a tool that assumes two decimals gets both wrong.</p>
+        </div>
+        <div class="feat">
+          <h3>Rates you can point at</h3>
+          <p>Typed off the receipt, stored exactly, dated, with a note of where it came from, and checked on screen against a worked conversion before it is used.</p>
+        </div>
+        <div class="feat">
+          <h3>Idle time you decide</h3>
+          <p>The app reports a quiet stretch and the reason it noticed; you keep it or take it off. Deductions stay visible next to the hours.</p>
+        </div>
+        <div class="feat">
+          <h3>Payout reconciliation</h3>
+          <p>Fee, exchange difference and unstated spread, separated. Oldest invoice first, surplus left visible, part payments left open.</p>
+        </div>
+        <div class="feat">
+          <h3>Real channel cost</h3>
+          <p>Fees plus the spread that was not stated, as a percentage, per channel &mdash; the only way to tell whether Wise or Payoneer is cheaper for you.</p>
+        </div>
+        <div class="feat">
+          <h3>Quarterly peso receipts</h3>
+          <p>Gross receipts per calendar quarter, the zero-rated share, rolling twelve months against your threshold, and which figures are computed rather than confirmed.</p>
+        </div>
+        <div class="feat">
+          <h3>Exports you own</h3>
+          <p>Income log CSV, timesheet CSV, plain-text invoices, and a readable JSON backup &mdash; all to the clipboard, no file pickers and no uploads.</p>
+        </div>
+      </div>
+
+      <div class="note">
+        <p><strong>What this app does not do.</strong> It is <strong>not an activity monitor</strong>. Idle detection watches this app&rsquo;s own window only &mdash; the last tap or keystroke it saw, and whether the system backgrounded it. No screenshots, no keylogging, no watching other programs. It therefore cannot tell that work done in another program was work, which is why it asks rather than deducts, and why hours worked elsewhere are added by hand.</p>
+        <p>It <strong>never fetches an exchange rate</strong>. Every rate is one you typed off a receipt or a statement, which is the point &mdash; a rate you can show someone is a rate you can defend. It also means a rate is only as current as your last entry.</p>
+        <p>There is <strong>no cloud sync and no backend</strong>. The book lives on one device, two people cannot keep it at once, and there is <strong>no automatic backup</strong> &mdash; if the device is lost, wiped or reset, the book goes with it. The manual CSV and JSON export is the only backup, and you have to remember to take it.</p>
+        <p>It <strong>does not send invoices, chase clients, move money or import statements</strong>. There is no Wise, Payoneer or GCash integration and no statement parser; payouts are entered from the receipt. It writes the figures and you send them.</p>
+        <p><strong>One currency per invoice</strong>, and a payout can only settle an invoice raised in the currency it arrived in. A dollar invoice paid in pesos is two transactions, not one, and recording it as one would hide the conversion.</p>
+        <p>It is <strong>not an accounting package, not a tax filing tool and not tax advice</strong>. It does not track expenses, withholding tax certificates, payroll or your team&rsquo;s share; it produces no official receipt, fills in no return and submits nothing. Every rate and threshold is yours to set and to keep current, and the peso figures are only as good as what you enter &mdash; a payout without the landed figure typed in is marked <em>computed</em> everywhere it appears.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · open-source tool for MSMEs in India &amp; the Philippines · MIT</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

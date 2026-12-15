@@ -1,0 +1,37 @@
+name: vatimesheet
+description: "Multi-currency timesheet, invoicing and payout reconciliation for Philippine VA teams. Offline, on-device, no account."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # The only runtime dependency; see the README for why it is here.
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  # Bundled, not downloaded. Flutter's web engine fetches Roboto from
+  # fonts.gstatic.com when no family of that name is registered, which would be
+  # a network call this app promises not to make. Registering the SDK's own
+  # Roboto here keeps the promise; its licence sits next to it in fonts/.
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: fonts/Roboto-Regular.ttf
+          weight: 400
+        - asset: fonts/Roboto-Medium.ttf
+          weight: 500
+        - asset: fonts/Roboto-Bold.ttf
+          weight: 700
