@@ -125,7 +125,7 @@ class Workspace {
       (payouts.toList()..sort((a, b) => b.receivedAt.compareTo(a.receivedAt)))
           .toList(growable: false);
 
-  /// The peso income log, built on a receipts basis.
+  /// The peso income log: gross sales on the rule of each date, and receipts.
   IncomeLog get incomeLog => buildIncomeLog(
     payouts: payouts,
     invoices: invoices,

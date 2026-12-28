@@ -254,7 +254,7 @@ class _TaxParametersCard extends StatelessWidget {
         _RateField(
           label: 'VAT registration threshold',
           value: tax.vatThreshold.plain,
-          suffix: 'PHP, over 12 months',
+          suffix: 'PHP of gross sales, over 12 months',
           onSaved: (text) {
             final minor = parseMinor(text, Currency.home);
             if (minor != null && minor > 0) {
@@ -265,7 +265,8 @@ class _TaxParametersCard extends StatelessWidget {
         _RateField(
           label: 'Percentage tax rate',
           value: TaxSettings.rateText(tax.percentageTaxBasisPoints),
-          suffix: 'of gross receipts',
+          suffix:
+              'of gross sales (gross receipts before ${dayLabel(grossSalesRuleFrom)})',
           onSaved: (text) {
             final bp = _basisPoints(text);
             if (bp != null) {

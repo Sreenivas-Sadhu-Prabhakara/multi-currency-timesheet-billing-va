@@ -2,11 +2,13 @@
 ///
 /// Two decisions shape this file, and both are deliberate.
 ///
-/// **Income is recognised when the money lands, not when the invoice is
-/// raised.** Percentage tax and VAT in the Philippines are stated on *gross
-/// receipts*, so the log is built from [Payout]s, and an invoice that has been
-/// sent but not paid is shown separately as "not income yet". An accrual view
-/// is a different report and this app does not pretend to produce one.
+/// **Percentage tax and VAT are counted on the rule of the date.** From
+/// [grossSalesRuleFrom] (27 April 2024) the Ease of Paying Taxes Act states
+/// both on *gross sales*: a service counts in the quarter it is billed, paid or
+/// not. Before that day they were stated on *gross receipts*, so money counted
+/// when it landed. The tax figures are built from [TaxableSale]s that follow
+/// whichever rule the date falls under; the payout rows stay as the cash view,
+/// and an invoice sent but not paid is "billed, not yet collected".
 ///
 /// **Every rate and threshold is a parameter the user sets.** Rates, the VAT
 /// registration threshold and the allowance under the optional flat rate all
@@ -21,6 +23,17 @@ import 'client.dart';
 import 'invoice.dart';
 import 'money.dart';
 import 'payout.dart';
+
+/// The first day percentage tax (Tax Code s. 116) and VAT (ss. 105-109) are
+/// stated on gross sales rather than gross receipts, for services: Ease of
+/// Paying Taxes Act, RA 11976, ss. 17, 18 and 24, applied from 27 April 2024 by
+/// RR 3-2024. Source URLs: the rules table in README.md.
+///
+/// Invoices issued from this day count when billed. Money received before it
+/// counts when it landed. Money received from it for an invoice issued before
+/// it counts when collected: the VAT changeover in RR 3-2024; no source read
+/// says the same for percentage tax, and the screen says so.
+final DateTime grossSalesRuleFrom = DateTime(2024, 4, 27);
 
 /// A calendar quarter, which is what the BIR's quarterly returns are keyed to
 /// for a taxpayer on a calendar year.
@@ -92,9 +105,10 @@ class TaxSettings {
   /// highlighted, nothing else.
   final bool vatRegistered;
 
-  /// Gross receipts above which VAT registration becomes compulsory, in
-  /// centavos. Default ₱3,000,000 - the figure introduced by RA 10963
-  /// (the TRAIN law). Editable: check the current rules.
+  /// Gross annual sales (gross receipts before [grossSalesRuleFrom]) above
+  /// which VAT registration becomes compulsory, in centavos. Default
+  /// ₱3,000,000 - the figure introduced by RA 10963 (the TRAIN law), Tax Code
+  /// s. 109(CC). Editable: check the current rules.
   final int vatThresholdMinor;
 
   /// Percentage tax rate in basis points (hundredths of a percent). Default
@@ -229,15 +243,73 @@ class IncomeRow {
   TaxQuarter get quarter => TaxQuarter.of(receivedAt);
 }
 
-/// One quarter's gross receipts, and the tax figures that follow from the
-/// agency's own parameters.
+/// How a [TaxableSale] came to count, which is the rule its date falls under.
+enum SaleBasis {
+  /// An invoice issued from [grossSalesRuleFrom]: counted when billed.
+  billed('billed'),
+
+  /// Money received before [grossSalesRuleFrom]: counted when it landed.
+  collected('received'),
+
+  /// Money received from [grossSalesRuleFrom] for an invoice issued before
+  /// it: counted when collected, the VAT changeover.
+  changeover('collected, old invoice'),
+
+  /// Money received from [grossSalesRuleFrom] that no sent invoice accounts
+  /// for: an advance, or work not billed yet. Not counted; the owner decides.
+  unbilled('received, no invoice');
+
+  const SaleBasis(this.label);
+
+  final String label;
+
+  bool get counts => this != SaleBasis.unbilled;
+}
+
+/// One amount in the base for percentage tax and VAT, dated by the rule that
+/// applies to it.
+class TaxableSale {
+  const TaxableSale({
+    required this.date,
+    required this.clientName,
+    required this.home,
+    required this.basis,
+    required this.document,
+    required this.zeroRatedVat,
+    required this.confirmed,
+  });
+
+  final DateTime date;
+  final String clientName;
+
+  /// Pesos: the invoice's own peso total when billed, the landed pesos when
+  /// received.
+  final Money home;
+  final SaleBasis basis;
+
+  /// The invoice number, or the invoices and reference of the payout.
+  final String document;
+  final bool zeroRatedVat;
+
+  /// False when the pesos are the app's arithmetic on a payout rather than a
+  /// figure off a statement. An invoice's peso total is its own record.
+  final bool confirmed;
+
+  TaxQuarter get quarter => TaxQuarter.of(date);
+}
+
+/// One quarter's gross sales, the money received in it, and the tax figures
+/// that follow from the agency's own parameters.
 class QuarterSummary {
   const QuarterSummary({
     required this.quarter,
     required this.receipts,
     required this.grossReceipts,
+    required this.grossSales,
     required this.zeroRated,
     required this.unconfirmed,
+    required this.changeover,
+    required this.unbilled,
     required this.settings,
   });
 
@@ -246,23 +318,36 @@ class QuarterSummary {
   /// How many receipts fell in the quarter.
   final int receipts;
 
-  /// Gross receipts in pesos.
+  /// Pesos received in the quarter: the cash view.
   final Money grossReceipts;
 
-  /// The part of [grossReceipts] from clients the owner marked zero-rated.
+  /// The base for percentage tax and VAT: invoices billed in the quarter from
+  /// [grossSalesRuleFrom], money received before it, and money collected on
+  /// older invoices after it.
+  final Money grossSales;
+
+  /// The part of [grossSales] the owner marked zero-rated.
   final Money zeroRated;
 
-  /// The part of [grossReceipts] that is the app's arithmetic rather than a
+  /// The part of [grossSales] that is the app's arithmetic rather than a
   /// figure off a statement. Shown because a return should not be filed off
   /// estimates.
   final Money unconfirmed;
 
+  /// The part of [grossSales] collected on invoices issued before
+  /// [grossSalesRuleFrom].
+  final Money changeover;
+
+  /// Money received in the quarter, from [grossSalesRuleFrom], that no sent
+  /// invoice accounts for. Not in [grossSales].
+  final Money unbilled;
+
   final TaxSettings settings;
 
-  /// Percentage tax at the rate the owner entered. Arithmetic on the owner's
-  /// own figures, not advice.
+  /// Percentage tax at the rate the owner entered, on [grossSales].
+  /// Arithmetic on the owner's own figures, not advice.
   Money get percentageTaxIfApplicable =>
-      TaxSettings.applyRate(grossReceipts, settings.percentageTaxBasisPoints);
+      TaxSettings.applyRate(grossSales, settings.percentageTaxBasisPoints);
 
   bool get hasUnconfirmed => unconfirmed.isPositive;
 }
@@ -274,16 +359,26 @@ class IncomeLog {
     required this.settings,
     required this.invoicedNotYetReceived,
     required this.missingRateCount,
+    this.sales = const <TaxableSale>[],
+    this.missingInvoiceRateCount = 0,
   });
 
   /// Newest receipt first.
   final List<IncomeRow> rows;
 
+  /// The base for percentage tax and VAT, newest first, including the
+  /// [SaleBasis.unbilled] amounts that do not count.
+  final List<TaxableSale> sales;
+
+  /// Sent invoices from [grossSalesRuleFrom] that have a foreign line with no
+  /// rate: absent from gross sales, and the UI says so.
+  final int missingInvoiceRateCount;
+
   final TaxSettings settings;
 
   /// Invoices sent but not settled, converted to pesos at the rate on the
-  /// invoice. **Not income** on a receipts basis; shown so the owner can see
-  /// what is still out there without it landing in a return.
+  /// invoice: billed, not yet collected. Those issued from
+  /// [grossSalesRuleFrom] are already in gross sales.
   final Money invoicedNotYetReceived;
 
   /// How many payouts could not be converted because no rate was recorded.
@@ -298,44 +393,61 @@ class IncomeLog {
     return sum;
   }
 
-  /// Gross receipts inside [quarter].
+  /// Gross sales and receipts inside [quarter].
   QuarterSummary summaryFor(TaxQuarter quarter) {
-    var gross = Money.zero(Currency.home);
-    var zeroRated = Money.zero(Currency.home);
-    var unconfirmed = Money.zero(Currency.home);
+    final zero = Money.zero(Currency.home);
+    var received = zero;
     var count = 0;
     for (final r in rows) {
       if (!quarter.contains(r.receivedAt)) continue;
       count++;
-      gross += r.home;
-      if (r.zeroRatedVat) zeroRated += r.home;
-      if (!r.confirmed) unconfirmed += r.home;
+      received += r.home;
+    }
+    var gross = zero, zeroRated = zero, unconfirmed = zero;
+    var changeover = zero, unbilled = zero;
+    for (final s in sales) {
+      if (!quarter.contains(s.date)) continue;
+      if (!s.basis.counts) {
+        unbilled += s.home;
+        continue;
+      }
+      gross += s.home;
+      if (s.zeroRatedVat) zeroRated += s.home;
+      if (!s.confirmed) unconfirmed += s.home;
+      if (s.basis == SaleBasis.changeover) changeover += s.home;
     }
     return QuarterSummary(
       quarter: quarter,
       receipts: count,
-      grossReceipts: gross,
+      grossReceipts: received,
+      grossSales: gross,
       zeroRated: zeroRated,
       unconfirmed: unconfirmed,
+      changeover: changeover,
+      unbilled: unbilled,
       settings: settings,
     );
   }
 
-  /// Every quarter that has a receipt in it, newest first.
+  /// Every quarter with a receipt or a sale in it, newest first.
   List<TaxQuarter> get quarters {
-    final seen = <TaxQuarter>{for (final r in rows) r.quarter};
+    final seen = <TaxQuarter>{
+      for (final r in rows) r.quarter,
+      for (final s in sales) s.quarter,
+    };
     final list = seen.toList()..sort((a, b) => b.compareTo(a));
     return list;
   }
 
-  /// Gross receipts in the twelve months ending at [end] - the window the VAT
-  /// registration threshold is tested against.
+  /// Gross sales in the twelve months ending at [end] - the window the VAT
+  /// registration threshold is tested against (Tax Code s. 109(CC)).
   Money rolling12Months(DateTime end) {
     final from = DateTime(end.year - 1, end.month, end.day);
     var sum = Money.zero(Currency.home);
-    for (final r in rows) {
-      if (r.receivedAt.isBefore(from) || r.receivedAt.isAfter(end)) continue;
-      sum += r.home;
+    for (final s in sales) {
+      if (!s.basis.counts) continue;
+      if (s.date.isBefore(from) || s.date.isAfter(end)) continue;
+      sum += s.home;
     }
     return sum;
   }
@@ -411,6 +523,94 @@ IncomeLog buildIncomeLog({
   }
   rows.sort((a, b) => b.receivedAt.compareTo(a.receivedAt));
 
+  final sales = <TaxableSale>[];
+  var missingInvoiceRate = 0;
+  bool sent(Invoice? i) => i != null && i.status == InvoiceStatus.sent;
+  bool billedUnderNewRule(Invoice? i) =>
+      sent(i) && !i!.issuedAt.isBefore(grossSalesRuleFrom);
+  for (final inv in invoices) {
+    if (!billedUnderNewRule(inv)) continue;
+    final home = inv.homeTotal;
+    if (home == null) {
+      missingInvoiceRate++;
+      continue;
+    }
+    final client = clientById[inv.clientId];
+    sales.add(
+      TaxableSale(
+        date: inv.issuedAt,
+        clientName: client?.name ?? 'Unknown client',
+        home: home,
+        basis: SaleBasis.billed,
+        document: inv.number,
+        zeroRatedVat: inv.zeroRatedVat,
+        confirmed: true,
+      ),
+    );
+  }
+  for (final payout in payouts) {
+    final income = payout.incomeHome;
+    if (income == null) continue; // counted in missingRateCount
+    // Split the landed pesos in proportion to what each part of the payout
+    // settles. The part paying an invoice billed under the new rule is
+    // already in gross sales through that invoice.
+    var viaInvoice = 0, oldInvoice = 0;
+    for (final a in payout.allocations) {
+      if (a.amount.currency != payout.currency) continue;
+      final inv = invoiceById[a.invoiceId];
+      if (billedUnderNewRule(inv)) {
+        viaInvoice += a.amount.minor;
+      } else if (sent(inv)) {
+        oldInvoice += a.amount.minor;
+      }
+    }
+    final whole = payout.gross.minor;
+    var rest = whole - viaInvoice - oldInvoice;
+    if (rest < 0) rest = 0;
+    int share(int part) => whole <= 0
+        ? 0
+        : divRoundHalfUp(
+            BigInt.from(income.minor) * BigInt.from(part),
+            BigInt.from(whole),
+          );
+    // Cumulative shares, so the three parts always add up to the payout.
+    final restHome = whole <= 0 ? income.minor : share(rest);
+    final upToVia = whole <= 0 ? income.minor : share(rest + viaInvoice);
+    final oldHome = income.minor - upToVia;
+
+    final client = clientById[payout.clientId];
+    final numbers = [
+      for (final a in payout.allocations)
+        invoiceById[a.invoiceId]?.number ?? a.invoiceId,
+    ];
+    final document = [
+      ...numbers,
+      if (payout.reference.isNotEmpty) payout.reference,
+    ].join(' ');
+    void add(int minor, SaleBasis basis) {
+      if (minor == 0) return;
+      sales.add(
+        TaxableSale(
+          date: payout.receivedAt,
+          clientName: client?.name ?? 'Unknown client',
+          home: Money(minor, Currency.home),
+          basis: basis,
+          document: document,
+          zeroRatedVat: client?.zeroRatedVat ?? false,
+          confirmed: !payout.incomeIsEstimated,
+        ),
+      );
+    }
+
+    if (payout.receivedAt.isBefore(grossSalesRuleFrom)) {
+      add(oldHome + restHome, SaleBasis.collected);
+    } else {
+      add(oldHome, SaleBasis.changeover);
+      add(restHome, SaleBasis.unbilled);
+    }
+  }
+  sales.sort((a, b) => b.date.compareTo(a.date));
+
   // What is invoiced and still open, at the rate on each invoice.
   final settlements = settlementsFor(invoices: invoices, payouts: payouts);
   var open = Money.zero(Currency.home);
@@ -436,5 +636,7 @@ IncomeLog buildIncomeLog({
     settings: settings,
     invoicedNotYetReceived: open,
     missingRateCount: missing,
+    sales: sales,
+    missingInvoiceRateCount: missingInvoiceRate,
   );
 }

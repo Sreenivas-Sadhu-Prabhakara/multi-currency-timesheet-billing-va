@@ -104,6 +104,22 @@ void main() {
       expect(csv, contains('"Northwind, Ltd"'));
     });
 
+    test('the gross-sales CSV marks money no sent invoice explains', () {
+      // The invoice is still a draft, so in 2026 neither payout is a sale yet.
+      final sales = grossSalesCsv(log).trim().split('\n');
+      expect(
+        sales.first,
+        'date,quarter,basis,counted_in_gross_sales,client,document,php,'
+        'php_confirmed,vat_zero_rated_per_owner',
+      );
+      expect(sales.length, 3);
+      // The label has a comma in it, so it is quoted.
+      expect(
+        sales.skip(1).every((r) => r.contains(',"received, no invoice",no,')),
+        isTrue,
+      );
+    });
+
     test('carries the foreign amount, the fee and the exact rate', () {
       final row = rows[1];
       expect(row, contains('USD'));

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
 <title>Multi-currency timesheet &amp; billing app for Philippine VA teams · Open MSME</title>
-<meta name="description" content="Free offline app for Philippine virtual-assistant agencies: track hours per client, invoice in the client's currency with the exchange rate stored on every line, reconcile Wise, Payoneer and GCash payouts, and keep a peso income log on a gross-receipts basis. No account, no network calls.">
+<meta name="description" content="Free offline app for Philippine virtual-assistant agencies: track hours per client, invoice in the client's currency with the exchange rate stored on every line, reconcile Wise, Payoneer and GCash payouts, and keep a peso income log with gross sales for percentage tax and VAT on the rule of each date. No account, no network calls.">
 <meta name="color-scheme" content="light dark">
 <meta property="og:title" content="Multi-currency timesheet &amp; billing app for Philippine VA teams">
 <meta property="og:description" content="Hours per client, invoices in the client's currency, payouts reconciled against the receipt, and a peso income log where every figure traces back to the rate that produced it.">
@@ -72,8 +72,8 @@
         </ul>
         <p>Add those up per channel and you get the one comparison that means anything: what Wise actually costs you against what Payoneer actually costs you, as a percentage, on your own transfers.</p>
 
-        <h3>A peso income log on a receipts basis</h3>
-        <p>Philippine percentage tax and VAT are stated on <strong>gross receipts</strong>, so income here is recognised when the money lands, not when the invoice goes out. An invoice that has been sent and not paid is shown separately, labelled <em>not income yet</em>. The log is one row per receipt, by quarter, with the client, the channel, the foreign amount, the fee, the exact rate, the pesos, and whether that peso figure was <strong>confirmed against a statement or only computed</strong> &mdash; because a return should not be filed off estimates. It exports as CSV for the bookkeeper.</p>
+        <h3>A peso income log, on the rule of each date</h3>
+        <p>Since 27 April 2024 the Ease of Paying Taxes Act (RA 11976) states Philippine percentage tax and VAT on <strong>gross sales</strong>: a service counts in the quarter it is billed, paid or not. So a sent invoice from that date counts in its own quarter, and money that lands later does not count again. Money received before 27 April 2024 still counts when it landed, the rule at the time, so older quarters keep their figures. Money received after the change that no sent invoice explains &mdash; an advance, or work not billed yet &mdash; is left out and flagged for you to decide. Money collected after the change on an invoice issued before it counts when collected, as the VAT changeover says; the app tells you that no source it relied on says the same for percentage tax. Beside the gross sales sits the cash view, one row per receipt, by quarter, with the client, the channel, the foreign amount, the fee, the exact rate, the pesos, and whether that peso figure was <strong>confirmed against a statement or only computed</strong> &mdash; because a return should not be filed off estimates. It exports as CSV for the bookkeeper.</p>
 
         <h2>Money, exactly</h2>
         <p>Currency arithmetic is the whole risk in a tool like this, so it is worth stating what the code does.</p>
@@ -93,20 +93,20 @@
           <thead><tr><th>Rule</th><th>How this app treats it</th></tr></thead>
           <tbody>
             <tr>
-              <td><strong>Gross receipts basis</strong></td>
-              <td>Income is recognised when the money arrives. The log is built from payouts; sent-but-unpaid invoices are reported separately as not income yet.</td>
+              <td><strong>Gross sales basis from 27 April 2024</strong> &mdash; RA 11976, ss. 17, 18 and 24, applied by RR 3-2024; gross receipts before it</td>
+              <td>Invoices from 27 April 2024 count when billed, at their own peso total. Money received before that day counts when it landed. Money received later without a sent invoice behind it is flagged, not counted.</td>
             </tr>
             <tr>
               <td><strong>Section 108(B)(2), NIRC of 1997 (as amended)</strong> &mdash; VAT zero-rating of services rendered to a person doing business outside the Philippines, paid in acceptable foreign currency and accounted for under <strong>Bangko Sentral ng Pilipinas</strong> rules</td>
-              <td>A per-client switch, <strong>set by the owner, not by the app</strong>. Receipts from clients marked zero-rated are totalled separately each quarter, and the payout channel &mdash; including whether it was a BSP-supervised e-wallet such as GCash &mdash; stays on every row.</td>
+              <td>A per-client switch, <strong>set by the owner, not by the app</strong>. Sales and receipts marked zero-rated are totalled separately each quarter, and the payout channel &mdash; including whether it was a BSP-supervised e-wallet such as GCash &mdash; stays on every row.</td>
             </tr>
             <tr>
-              <td><strong>Section 116, NIRC</strong> &mdash; percentage tax on gross receipts</td>
+              <td><strong>Section 116, NIRC</strong> &mdash; percentage tax on gross sales (gross receipts before 27 April 2024)</td>
               <td>Default 3.00%, <strong>editable</strong>. The rate was temporarily lowered and then restored, which is exactly why it is a field and not a constant.</td>
             </tr>
             <tr>
               <td><strong>RA 10963 (the TRAIN law)</strong> &mdash; the &#8369;3,000,000 VAT registration threshold and the optional 8% flat rate on gross receipts above &#8369;250,000</td>
-              <td>Threshold, rate and allowance are all <strong>editable fields</strong>. The app shows your rolling twelve-month receipts as a percentage of the threshold you entered, and says something once you are inside 20% of it.</td>
+              <td>Threshold, rate and allowance are all <strong>editable fields</strong>. The app shows your rolling twelve-month gross sales as a percentage of the threshold you entered, and says something once you are inside 20% of it. The 8% figure is still worked on money received.</td>
             </tr>
             <tr>
               <td><strong>BIR Forms 1701Q, 1701A, 2551Q, 2550Q</strong></td>
@@ -166,8 +166,8 @@ dart format --output=none --set-exit-if-changed .</code></pre>
           <p>Fees plus the spread that was not stated, as a percentage, per channel &mdash; the only way to tell whether Wise or Payoneer is cheaper for you.</p>
         </div>
         <div class="feat">
-          <h3>Quarterly peso receipts</h3>
-          <p>Gross receipts per calendar quarter, the zero-rated share, rolling twelve months against your threshold, and which figures are computed rather than confirmed.</p>
+          <h3>Quarterly gross sales</h3>
+          <p>Gross sales per calendar quarter beside the money received, the zero-rated share, rolling twelve months against your threshold, and which figures are computed rather than confirmed.</p>
         </div>
         <div class="feat">
           <h3>Exports you own</h3>

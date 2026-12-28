@@ -110,15 +110,15 @@ void main() {
     });
   });
 
-  group('income is counted when the money lands', () {
-    test('a sent, unpaid invoice is not income', () {
+  group('the cash view: money received', () {
+    test('a sent, unpaid invoice is not money received', () {
       final out = log(
         const [],
         invoices: [invoice('i1', '2026-001', 120000, DateTime(2026, 3, 14))],
       );
       expect(out.rows, isEmpty);
       expect(out.grossReceipts.isZero, isTrue);
-      // 1,200 dollars at 56.25, stated for information only.
+      // 1,200 dollars at 56.25.
       expect(out.invoicedNotYetReceived.minor, 6750000);
     });
 
@@ -203,45 +203,225 @@ void main() {
     });
 
     test('marks which peso figures were confirmed against a statement', () {
+      // Before 27 April 2024, so the money counts when it landed.
       final out = log([
-        payout(id: 'p1', at: DateTime(2026, 3, 1), credited: 6700000),
-        payout(id: 'p2', at: DateTime(2026, 3, 2)),
+        payout(id: 'p1', at: DateTime(2024, 3, 1), credited: 6700000),
+        payout(id: 'p2', at: DateTime(2024, 3, 2)),
       ]);
-      final q1 = out.summaryFor(const TaxQuarter(2026, 1));
+      final q1 = out.summaryFor(const TaxQuarter(2024, 1));
       expect(q1.grossReceipts.minor, 6700000 + 6750000);
+      expect(q1.grossSales.minor, 6700000 + 6750000);
       expect(q1.unconfirmed.minor, 6750000);
       expect(q1.hasUnconfirmed, isTrue);
     });
 
     test('separates the part the owner marked zero-rated', () {
       final out = log([
-        payout(id: 'p1', at: DateTime(2026, 3, 1)),
+        payout(id: 'p1', at: DateTime(2024, 3, 1)),
         payout(
           id: 'p2',
-          at: DateTime(2026, 3, 2),
+          at: DateTime(2024, 3, 2),
           clientId: 'c2',
           currency: Currency.php,
           gross: 2000000,
         ),
       ]);
-      final q1 = out.summaryFor(const TaxQuarter(2026, 1));
+      final q1 = out.summaryFor(const TaxQuarter(2024, 1));
       expect(q1.grossReceipts.minor, 6750000 + 2000000);
       expect(q1.zeroRated.minor, 6750000, reason: 'the foreign client only');
     });
   });
 
+  group('gross sales from 27 April 2024 (RA 11976), receipts before', () {
+    test('the rule takes effect on 27 April 2024', () {
+      expect(grossSalesRuleFrom, DateTime(2024, 4, 27));
+    });
+
+    test('a sent, unpaid invoice counts in the quarter it is billed', () {
+      final out = log(
+        const [],
+        invoices: [
+          invoice('i1', '2026-001', 120000, DateTime(2026, 3, 14)),
+          invoice(
+            'i2',
+            '2026-002',
+            120000,
+            DateTime(2026, 3, 15),
+            status: InvoiceStatus.draft,
+          ),
+          invoice(
+            'i3',
+            '2026-003',
+            120000,
+            DateTime(2026, 3, 16),
+            status: InvoiceStatus.cancelled,
+          ),
+        ],
+      );
+      final q1 = out.summaryFor(const TaxQuarter(2026, 1));
+      expect(q1.grossSales.minor, 6750000, reason: 'the sent invoice only');
+      expect(q1.grossReceipts.isZero, isTrue);
+      expect(q1.zeroRated.minor, 6750000, reason: 'frozen on the invoice');
+      expect(out.quarters, [const TaxQuarter(2026, 1)]);
+    });
+
+    test('last day of the old rule and first day of the new', () {
+      final out = log(
+        [
+          // No invoice behind either payout.
+          payout(id: 'p1', at: DateTime(2024, 4, 26)),
+          payout(id: 'p2', at: DateTime(2024, 4, 27)),
+        ],
+        invoices: [
+          invoice('i1', '2024-001', 120000, DateTime(2024, 4, 26)),
+          invoice('i2', '2024-002', 120000, DateTime(2024, 4, 27)),
+        ],
+      );
+      final q2 = out.summaryFor(const TaxQuarter(2024, 2));
+      // Counted: the payout of the 26th (received, old rule) and the invoice
+      // of the 27th (billed). Not counted: the unpaid invoice of the 26th
+      // (it counts when collected) and the payout of the 27th, which no
+      // invoice explains.
+      expect(q2.grossSales.minor, 6750000 + 6750000);
+      expect(q2.unbilled.minor, 6750000);
+      expect(q2.grossReceipts.minor, 6750000 + 6750000);
+      final bases = {for (final s in out.sales) s.basis};
+      expect(bases, {
+        SaleBasis.collected,
+        SaleBasis.billed,
+        SaleBasis.unbilled,
+      });
+    });
+
+    test('paying a new-rule invoice does not count it twice', () {
+      final out = log(
+        [
+          payout(
+            id: 'p1',
+            at: DateTime(2026, 5, 10),
+            credited: 6600000,
+            allocations: const [
+              Allocation(invoiceId: 'i1', amount: Money(120000, Currency.usd)),
+            ],
+          ),
+        ],
+        invoices: [invoice('i1', '2026-001', 120000, DateTime(2026, 3, 14))],
+      );
+      expect(
+        out.summaryFor(const TaxQuarter(2026, 1)).grossSales.minor,
+        6750000,
+      );
+      final q2 = out.summaryFor(const TaxQuarter(2026, 2));
+      expect(q2.grossSales.isZero, isTrue);
+      expect(q2.unbilled.isZero, isTrue);
+      expect(q2.grossReceipts.minor, 6600000, reason: 'the cash view');
+    });
+
+    test('an old invoice collected after the change counts when collected', () {
+      final out = log(
+        [
+          payout(
+            id: 'p1',
+            at: DateTime(2024, 6, 10),
+            credited: 13300000,
+            allocations: const [
+              Allocation(invoiceId: 'old', amount: Money(120000, Currency.usd)),
+              Allocation(invoiceId: 'new', amount: Money(120000, Currency.usd)),
+            ],
+            gross: 240000,
+          ),
+        ],
+        invoices: [
+          invoice('old', '2024-001', 120000, DateTime(2024, 3, 10)),
+          invoice('new', '2024-002', 120000, DateTime(2024, 5, 1)),
+        ],
+      );
+      expect(
+        out.summaryFor(const TaxQuarter(2024, 1)).grossSales.isZero,
+        isTrue,
+        reason: 'billed under the old rule and unpaid in Q1',
+      );
+      final q2 = out.summaryFor(const TaxQuarter(2024, 2));
+      // Half the landed pesos pay the old invoice: 66,500.00 collected; the
+      // new invoice counts at its own 67,500.00.
+      expect(q2.changeover.minor, 6650000);
+      expect(q2.grossSales.minor, 6650000 + 6750000);
+      expect(q2.unbilled.isZero, isTrue);
+    });
+
+    test('an advance paid under the old rule for a later invoice', () {
+      final out = log(
+        [
+          payout(
+            id: 'p1',
+            at: DateTime(2024, 4, 20),
+            allocations: const [
+              Allocation(invoiceId: 'i1', amount: Money(120000, Currency.usd)),
+            ],
+          ),
+        ],
+        invoices: [invoice('i1', '2024-003', 120000, DateTime(2024, 5, 2))],
+      );
+      // Counted once, through the invoice.
+      expect(
+        out.summaryFor(const TaxQuarter(2024, 2)).grossSales.minor,
+        6750000,
+      );
+    });
+
+    test('a quarter wholly before the change is unchanged: receipts', () {
+      final out = log(
+        [payout(id: 'p1', at: DateTime(2023, 8, 1), credited: 6612345)],
+        invoices: [invoice('i1', '2023-009', 999900, DateTime(2023, 7, 1))],
+      );
+      final q3 = out.summaryFor(const TaxQuarter(2023, 3));
+      expect(q3.grossSales, q3.grossReceipts);
+      expect(q3.grossSales.minor, 6612345);
+    });
+
+    test('the peso split of a payout always adds up', () {
+      final out = log(
+        [
+          payout(
+            id: 'p1',
+            at: DateTime(2026, 2, 1),
+            gross: 3,
+            rateText: '1.00',
+            allocations: const [
+              Allocation(invoiceId: 'i1', amount: Money(1, Currency.usd)),
+            ],
+          ),
+        ],
+        invoices: [invoice('i1', '2026-001', 1, DateTime(2026, 1, 5))],
+      );
+      final payoutParts = out.sales
+          .where((s) => s.basis != SaleBasis.billed)
+          .fold(0, (sum, s) => sum + s.home.minor);
+      // 3 centavos landed; 1 pays the invoice (counted through it), 2 are
+      // not explained by any invoice. Nothing goes missing or negative.
+      expect(payoutParts, 2);
+      expect(out.sales.every((s) => !s.home.isNegative), isTrue);
+    });
+  });
+
   group('the thresholds and rates the owner set', () {
-    test('rolling twelve months, against the owner’s threshold', () {
+    test('rolling twelve months of gross sales, against the threshold', () {
       final now = DateTime(2026, 12, 31);
-      final out = log([
-        // Inside the window.
-        payout(id: 'p1', at: DateTime(2026, 6, 1), gross: 10000000),
-        // Outside it.
-        payout(id: 'p2', at: DateTime(2025, 6, 1), gross: 10000000),
-      ]);
+      final out = log(
+        [
+          // Money with no invoice behind it is not a sale on this rule.
+          payout(id: 'p1', at: DateTime(2026, 6, 1), gross: 10000000),
+        ],
+        invoices: [
+          // Inside the window, billed and unpaid.
+          invoice('i1', '2026-001', 10000000, DateTime(2026, 6, 1)),
+          // Outside it.
+          invoice('i2', '2025-001', 10000000, DateTime(2025, 6, 1)),
+        ],
+      );
       // 100,000 dollars at 56.25 = 5,625,000 pesos
       expect(out.rolling12Months(now).minor, 562500000);
-      expect(out.grossReceipts.minor, 1125000000);
+      expect(out.grossReceipts.minor, 562500000);
       // Threshold 3,000,000 pesos (300,000,000 centavos): 5.625m is 188%.
       expect(out.thresholdPercent(now), 188);
     });
@@ -253,18 +433,22 @@ void main() {
       expect(out.thresholdPercent(DateTime(2026, 12, 31)), 0);
     });
 
-    test('percentage tax is the owner’s rate on gross receipts', () {
-      final out = log([payout(id: 'p1', at: DateTime(2026, 3, 1))]);
+    test('percentage tax is the owner’s rate on gross sales', () {
+      final out = log(
+        const [],
+        invoices: [invoice('i1', '2026-001', 120000, DateTime(2026, 3, 1))],
+      );
       final q1 = out.summaryFor(const TaxQuarter(2026, 1));
-      // 3.00% of 67,500.00 = 2,025.00
+      // 3.00% of 67,500.00 billed = 2,025.00, though nothing was paid.
       expect(q1.percentageTaxIfApplicable.minor, 202500);
 
+      // Before 27 April 2024, on the money received.
       final lower = log([
-        payout(id: 'p1', at: DateTime(2026, 3, 1)),
+        payout(id: 'p1', at: DateTime(2023, 3, 1)),
       ], settings: const TaxSettings(percentageTaxBasisPoints: 100));
       expect(
         lower
-            .summaryFor(const TaxQuarter(2026, 1))
+            .summaryFor(const TaxQuarter(2023, 1))
             .percentageTaxIfApplicable
             .minor,
         67500,

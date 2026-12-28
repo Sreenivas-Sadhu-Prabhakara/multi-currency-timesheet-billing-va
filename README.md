@@ -28,8 +28,10 @@ part of [Open MSME](https://sreenivas-sadhu-prabhakara.github.io/openmsme/).
   provider did not state.
 - **Shows what each channel really costs** — stated fees plus unstated spread, as a
   percentage, per channel — which is the only honest way to compare Wise against Payoneer.
-- **Builds a peso income log** on a receipts basis, by quarter, with the foreign amount, the
-  fee and the exact rate beside every peso figure, exportable as CSV.
+- **Builds a peso income log** by quarter: gross sales for percentage tax and VAT on the rule
+  of each date (billed from 27 April 2024, received before it), beside the money received,
+  with the foreign amount, the fee and the exact rate beside every peso figure, exportable
+  as CSV.
 - **Never fetches a rate, and makes no network calls at all.** A test enforces it.
 
 ## Who it's for
@@ -62,10 +64,11 @@ statute.
 
 | Rule | How this app treats it |
 | --- | --- |
-| **Gross receipts basis** — Philippine percentage tax and VAT are stated on receipts, not on billings | Income is recognised **when the money lands**, so the log is built from payouts. A sent-but-unpaid invoice is shown separately as "not income yet". |
-| **Section 108(B)(2), NIRC of 1997 (as amended)** — VAT zero-rating of services rendered to a person doing business outside the Philippines, paid in acceptable foreign currency and accounted for under Bangko Sentral ng Pilipinas rules | A per-client switch, **set by the owner, not by the app**. Receipts from clients marked zero-rated are totalled separately per quarter. The payout channel (including whether it was a BSP-supervised e-wallet such as GCash) is kept on every row. |
-| **Section 116, NIRC** — percentage tax on gross receipts | Default rate 3.00%, **editable**. It was temporarily lowered and then restored, which is exactly why it is a field. |
-| **RA 10963 (TRAIN)** — the ₱3,000,000 VAT registration threshold and the optional 8% flat rate on gross receipts above ₱250,000 | Threshold, rate and allowance are all **editable fields**. The app shows rolling 12-month receipts as a percentage of the threshold you entered, and warns inside 20% of it. |
+| **Gross sales basis from 27 April 2024** — the Ease of Paying Taxes Act (RA 11976, ss. 17, 18 and 24, applied by RR 3-2024) states percentage tax and VAT on *gross sales*: a service counts when billed, not when collected. Sources: [RA 11976 on lawphil.net](https://lawphil.net/statutes/repacts/ra2024/ra_11976_2024.html); [Grant Thornton Philippines on RR 3-2024](https://www.grantthornton.com.ph/alerts-and-publications/technical-alerts/tax-alert/2024/implementation-of-the-amendments-introduced-by-eopt-act-on-vat-and-percentage-tax/); [Forvis Mazars on the transitory rules, 19 June 2024](https://www.forvismazars.com/ph/en/insights/tax-alerts/ease-of-paying-taxes-act/transitory-provisions-of-eopt-act-issuances) — read 22 Dec 2026 | A sent invoice dated from 27 April 2024 counts in **the quarter it is issued**, at its own peso total, paid or not. The date is `grossSalesRuleFrom` in `lib/domain/bir_log.dart`. Money received from that day that no sent invoice explains (an advance, or work not billed yet) is **not counted** and is flagged for you to decide. Money received from that day for an invoice issued before it counts when collected — the VAT changeover; no source read says the same for percentage tax, and the app says so. |
+| **Gross receipts basis before 27 April 2024** — the rule until then | Money received before 27 April 2024 counts **when it landed**, as it always did here, so quarters before the change keep the figures they had. The payout log itself (the cash view) is unchanged. |
+| **Section 108(B)(2), NIRC of 1997 (as amended)** — VAT zero-rating of services rendered to a person doing business outside the Philippines, paid in acceptable foreign currency and accounted for under Bangko Sentral ng Pilipinas rules | A per-client switch, **set by the owner, not by the app**. Sales and receipts marked zero-rated are totalled separately per quarter (an invoice keeps the flag it was raised with). The payout channel (including whether it was a BSP-supervised e-wallet such as GCash) is kept on every row. |
+| **Section 116, NIRC** — percentage tax on gross sales (gross receipts before 27 April 2024) | Default rate 3.00%, **editable**. It was temporarily lowered and then restored, which is exactly why it is a field. |
+| **RA 10963 (TRAIN)** — the ₱3,000,000 VAT registration threshold (Tax Code s. 109(CC), gross annual sales since RA 11976) and the optional 8% flat rate on gross receipts above ₱250,000 | Threshold, rate and allowance are all **editable fields**. The app shows rolling 12-month gross sales as a percentage of the threshold you entered, and warns inside 20% of it. The 8% figure is still worked on money received; whether that matches your income-tax method is for your accountant. |
 | **BIR Forms 1701Q, 1701A, 2551Q, 2550Q** | Named in the app so the owner knows which return the figures feed. The app **does not fill in or submit any of them**, and does not state their deadlines — check the BIR's current filing calendar. |
 | **Invoice numbering** — set by the BIR when it approves a taxpayer's own invoices | The app suggests `<year>-<serial>` and lets you type your own series over it. A cancelled invoice keeps its number, marked cancelled, so there is no hole in the series. |
 

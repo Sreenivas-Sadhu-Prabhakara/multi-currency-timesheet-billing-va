@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vatimesheet/data/workspace_repository.dart';
 import 'package:vatimesheet/data/workspace_store.dart';
+import 'package:vatimesheet/domain/bir_log.dart';
+import 'package:vatimesheet/domain/client.dart';
 import 'package:vatimesheet/domain/money.dart';
 import 'package:vatimesheet/main.dart';
 
@@ -248,12 +250,15 @@ void main() {
     await tester.tap(find.byIcon(Icons.account_balance_outlined));
     await tester.pumpAndSettle();
 
-    expect(find.text('Gross receipts, all time'), findsOneWidget);
+    expect(find.text('Gross sales and receipts'), findsOneWidget);
     expect(
-      find.textContaining('Income is counted when the money'),
+      find.textContaining('percentage tax and VAT are stated on gross sales'),
       findsOneWidget,
     );
-    expect(find.textContaining('Nothing received yet'), findsOneWidget);
+    expect(
+      find.textContaining('Nothing billed or received yet'),
+      findsOneWidget,
+    );
 
     await tester.scrollUntilVisible(
       find.text('What this log is, and is not'),
@@ -310,4 +315,62 @@ void main() {
     expect(tester.widget<FilledButton>(button).onPressed, isNull);
     expect(find.text('Add a client first.'), findsOneWidget);
   });
+
+  testWidgets(
+    'the income tab counts a billed invoice and flags money with no invoice, '
+    'on a phone at 1.3x text',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      final store = WorkspaceStore(
+        WorkspaceRepository.unavailable(),
+        clock: () => DateTime(2026, 5, 10, 9),
+      );
+      final client = await store.addClient(
+        name: 'Makati Co',
+        hourlyRate: const Money(100000, Currency.php),
+        zeroRatedVat: false,
+      );
+      await store.addManualEntry(
+        clientId: client.id,
+        startedAt: DateTime(2026, 5, 4, 9),
+        workedSeconds: 2 * 3600,
+      );
+      final invoice = await store.draftInvoiceFor(client.id);
+      await store.markInvoiceSent(invoice!.id);
+      // 5,000 lands: 2,000 settles the invoice, 3,000 has no invoice.
+      await store.recordPayout(
+        clientId: client.id,
+        receivedAt: DateTime(2026, 5, 10),
+        channel: PayoutChannel.gcash,
+        gross: const Money(500000, Currency.php),
+        fee: const Money(0, Currency.php),
+        creditedHome: const Money(500000, Currency.php),
+      );
+
+      await tester.pumpWidget(VaTimesheetApp(store: store));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.account_balance_outlined));
+      await tester.pumpAndSettle();
+
+      final summary = store.workspace.incomeLog.summaryFor(
+        const TaxQuarter(2026, 2),
+      );
+      expect(summary.grossSales, const Money(200000, Currency.php));
+      expect(summary.grossReceipts, const Money(500000, Currency.php));
+      expect(summary.unbilled, const Money(300000, Currency.php));
+
+      await tester.scrollUntilVisible(
+        find.textContaining('PHP 3,000.00 received this quarter is not tied'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

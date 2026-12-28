@@ -7,7 +7,8 @@ import 'app_scope.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// The peso income log: gross receipts, by quarter, built from the money that
+/// The peso income log: gross sales by quarter, on the rule of each date
+/// (billed from 27 April 2024, received before it), beside the money that
 /// actually arrived.
 ///
 /// Everything on this screen is arithmetic on figures the owner entered. The
@@ -25,6 +26,7 @@ class IncomeTab extends StatelessWidget {
     final now = store.now;
     final thresholdPercent = log.thresholdPercent(now);
     final scheme = Theme.of(context).colorScheme;
+    final changed = dayLabel(grossSalesRuleFrom);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 32),
@@ -38,27 +40,39 @@ class IncomeTab extends StatelessWidget {
           ),
           const SizedBox(height: 12),
         ],
+        if (log.missingInvoiceRateCount > 0) ...[
+          Caution(
+            '${log.missingInvoiceRateCount} sent invoice'
+            '${log.missingInvoiceRateCount == 1 ? ' has' : 's have'} a line '
+            'with no exchange rate, so ${log.missingInvoiceRateCount == 1 ? 'it is' : 'they are'} '
+            'missing from gross sales below.',
+          ),
+          const SizedBox(height: 12),
+        ],
         SectionCard(
-          title: 'Gross receipts, all time',
+          title: 'Gross sales and receipts',
           note:
-              'Income is counted when the money arrives, not when the '
-              'invoice is raised - Philippine percentage tax and VAT are '
-              'stated on gross receipts.',
+              'Since $changed (Ease of Paying Taxes Act, RA 11976) Philippine '
+              'percentage tax and VAT are stated on gross sales: a service '
+              'counts in the quarter it is billed, paid or not. Money received '
+              'before $changed counts when it arrived, the rule at the time.',
           children: [
             FigureRow(
-              label: 'Received',
+              label: 'Received, all time',
               value: log.grossReceipts.withCode,
               strong: true,
               ink: AppTheme.amountInk(log.grossReceipts.minor, scheme),
             ),
             FigureRow(
-              label: 'Invoiced and still open',
-              sub: 'Not income yet. At the rate on each invoice.',
+              label: 'Billed, not yet collected',
+              sub:
+                  'At the rate on each invoice. Invoices from $changed are '
+                  'already in gross sales.',
               value: log.invoicedNotYetReceived.withCode,
             ),
             const Divider(height: 20),
             FigureRow(
-              label: 'Last 12 months',
+              label: 'Gross sales, last 12 months',
               sub: 'The window the VAT registration threshold is tested on.',
               value: log.rolling12Months(now).withCode,
             ),
@@ -79,7 +93,7 @@ class IncomeTab extends StatelessWidget {
               const SizedBox(height: 10),
               Caution(
                 thresholdPercent >= 100
-                    ? 'Your twelve-month receipts are past the threshold you '
+                    ? 'Your twelve-month gross sales are past the threshold you '
                           'entered. VAT registration is usually compulsory at '
                           'that point - talk to your accountant.'
                     : 'You are inside 20% of the threshold you entered. Worth '
@@ -99,8 +113,8 @@ class IncomeTab extends StatelessWidget {
             title: 'By quarter',
             children: [
               EmptyNote(
-                'Nothing received yet. Record a payout and it appears here, '
-                'in the quarter the money landed.',
+                'Nothing billed or received yet. Send an invoice or record a '
+                'payout and it appears here, in the quarter it counts in.',
               ),
             ],
           ),
@@ -122,9 +136,17 @@ class IncomeTab extends StatelessWidget {
         SectionCard(
           title: 'Export',
           note:
-              'One row per receipt, with the foreign amount, the fee, the '
-              'exact rate and the pesos. Hand it to your bookkeeper.',
+              'Gross sales: one row per amount in the base for percentage tax '
+              'and VAT, with the rule it counts under. Income log: one row per '
+              'receipt, with the foreign amount, the fee, the exact rate and '
+              'the pesos. Hand both to your bookkeeper.',
           children: [
+            CopyableText(
+              title: 'gross sales (CSV)',
+              text: grossSalesCsv(log),
+              lines: 12,
+            ),
+            const SizedBox(height: 12),
             CopyableText(
               title: 'income log (CSV)',
               text: incomeLogCsv(log),
@@ -148,6 +170,7 @@ class _QuarterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tax = summary.settings;
+    final changed = dayLabel(grossSalesRuleFrom);
     return SectionCard(
       title: summary.quarter.label,
       note:
@@ -156,9 +179,17 @@ class _QuarterCard extends StatelessWidget {
           '${dayLabel(summary.quarter.end.subtract(const Duration(days: 1)))}.',
       children: [
         FigureRow(
-          label: 'Gross receipts',
-          value: summary.grossReceipts.withCode,
+          label: 'Gross sales',
+          sub:
+              'Billed from $changed, paid or not; received before it. '
+              'The base for percentage tax and VAT.',
+          value: summary.grossSales.withCode,
           strong: true,
+        ),
+        FigureRow(
+          label: 'Received in the quarter',
+          sub: 'The cash view, for your books.',
+          value: summary.grossReceipts.withCode,
         ),
         if (summary.zeroRated.isPositive)
           FigureRow(
@@ -175,11 +206,30 @@ class _QuarterCard extends StatelessWidget {
             value: summary.unconfirmed.withCode,
             ink: AppTheme.estimateInk,
           ),
+        if (summary.changeover.isPositive) ...[
+          const SizedBox(height: 8),
+          Caution(
+            '${summary.changeover.withCode} of gross sales is money collected '
+            'on invoices issued before $changed. For VAT those are declared '
+            'when collected (RR 3-2024 changeover); no source checked says the '
+            'same for percentage tax. Ask your accountant.',
+          ),
+        ],
+        if (summary.unbilled.isPositive) ...[
+          const SizedBox(height: 8),
+          Caution(
+            '${summary.unbilled.withCode} received this quarter is not tied '
+            'to a sent invoice, so it is not in gross sales. If it pays for '
+            'work already done, send or allocate the invoice; if it is an '
+            'advance for work not yet done, ask your accountant whether it is '
+            'a sale yet.',
+          ),
+        ],
         const Divider(height: 20),
         FigureRow(
           label:
               'At ${TaxSettings.rateText(tax.percentageTaxBasisPoints)} '
-              'of gross receipts',
+              'of gross sales',
           sub:
               'Your rate, from Settings. Whether percentage tax applies to '
               'you at all is a question for your accountant.',
@@ -273,9 +323,9 @@ class _WhatThisIsNot extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           const Text(
-            'It is a record of money received, in pesos, with the exchange '
-            'rate behind every figure, so a bookkeeper can tie each peso to a '
-            'receipt. The forms a Philippine service business files are its '
+            'It is a record of what was billed and what was received, in '
+            'pesos, with the exchange rate behind every figure, so a '
+            'bookkeeper can tie each peso to an invoice or a receipt. The forms a Philippine service business files are its '
             'own - BIR Form 1701Q and 1701A for income tax, 2551Q for '
             'percentage tax, 2550Q if VAT-registered - and this app does '
             'not fill in or submit any of them.\n\n'

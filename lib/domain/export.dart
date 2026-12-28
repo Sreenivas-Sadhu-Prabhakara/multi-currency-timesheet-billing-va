@@ -30,8 +30,9 @@ String isoDate(DateTime d) =>
     '${d.month.toString().padLeft(2, '0')}-'
     '${d.day.toString().padLeft(2, '0')}';
 
-/// The BIR-facing income log: one row per receipt, in pesos, with the foreign
-/// amount and the exact rate beside it.
+/// The income log, the cash view: one row per receipt, in pesos, with the
+/// foreign amount and the exact rate beside it. Percentage tax and VAT are on
+/// gross sales from [grossSalesRuleFrom]; see [grossSalesCsv].
 ///
 /// The `confirmed` column is the one an accountant should read first: `yes`
 /// means the peso figure was copied off a statement, `computed` means the app
@@ -72,6 +73,43 @@ String incomeLogCsv(IncomeLog log) {
         r.zeroRatedVat ? 'yes' : 'no',
         r.invoiceNumbers.join(' '),
         r.reference,
+      ]),
+    );
+  }
+  return out.toString();
+}
+
+/// The base for percentage tax and VAT: one row per amount, with the rule it
+/// counts under - `billed` (an invoice from [grossSalesRuleFrom]), `received`
+/// (money before it), `collected, old invoice` (the changeover) - and the
+/// `received, no invoice` amounts that are not counted, marked `no`.
+String grossSalesCsv(IncomeLog log) {
+  final out = StringBuffer()
+    ..writeln(
+      csvRow([
+        'date',
+        'quarter',
+        'basis',
+        'counted_in_gross_sales',
+        'client',
+        'document',
+        'php',
+        'php_confirmed',
+        'vat_zero_rated_per_owner',
+      ]),
+    );
+  for (final s in log.sales) {
+    out.writeln(
+      csvRow([
+        isoDate(s.date),
+        s.quarter.label,
+        s.basis.label,
+        s.basis.counts ? 'yes' : 'no',
+        s.clientName,
+        s.document,
+        s.home.plain,
+        s.confirmed ? 'yes' : 'computed',
+        s.zeroRatedVat ? 'yes' : 'no',
       ]),
     );
   }
