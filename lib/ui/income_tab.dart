@@ -25,6 +25,9 @@ class IncomeTab extends StatelessWidget {
     final tax = workspace.tax;
     final now = store.now;
     final thresholdPercent = log.thresholdPercent(now);
+    final passed = log.thresholdPassed(now);
+    final unbilled12 = log.unbilled12Months(now);
+    final withUnbilled = log.rolling12Months(now) + unbilled12;
     final scheme = Theme.of(context).colorScheme;
     final changed = dayLabel(grossSalesRuleFrom);
 
@@ -82,17 +85,26 @@ class IncomeTab extends StatelessWidget {
                   '${tax.vatThreshold.withCode} - set by you in Settings, '
                   'check current rules',
               value: '$thresholdPercent%',
-              ink: thresholdPercent >= 100
+              ink: passed
                   ? AppTheme.debitInk
                   : thresholdPercent >= 80
                   ? AppTheme.estimateInk
                   : null,
-              strong: thresholdPercent >= 80,
+              strong: passed || thresholdPercent >= 80,
             ),
-            if (thresholdPercent >= 80) ...[
+            if (unbilled12.isPositive) ...[
               const SizedBox(height: 10),
               Caution(
-                thresholdPercent >= 100
+                '${unbilled12.withCode} received in these twelve months has no '
+                'sent invoice behind it and is not in the gross sales above. '
+                'Counting it, ${log.passesThreshold(withUnbilled) ? 'you are past' : 'you would be at ${log.percentOfThreshold(withUnbilled)}% of'} '
+                'your threshold.',
+              ),
+            ],
+            if (passed || thresholdPercent >= 80) ...[
+              const SizedBox(height: 10),
+              Caution(
+                passed
                     ? 'Your twelve-month gross sales are past the threshold you '
                           'entered. VAT registration is usually compulsory at '
                           'that point - talk to your accountant.'
@@ -226,6 +238,14 @@ class _QuarterCard extends StatelessWidget {
           ),
         ],
         const Divider(height: 20),
+        if (summary.rateWasReduced) ...[
+          Caution(
+            'Percentage tax was 1% from 1 Jul 2020 to 30 Jun 2023 (CREATE '
+            'Act, RA 11534). The figure below uses your rate of '
+            '${TaxSettings.rateText(tax.percentageTaxBasisPoints)}.',
+          ),
+          const SizedBox(height: 8),
+        ],
         FigureRow(
           label:
               'At ${TaxSettings.rateText(tax.percentageTaxBasisPoints)} '

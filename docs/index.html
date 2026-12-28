@@ -73,7 +73,7 @@
         <p>Add those up per channel and you get the one comparison that means anything: what Wise actually costs you against what Payoneer actually costs you, as a percentage, on your own transfers.</p>
 
         <h3>A peso income log, on the rule of each date</h3>
-        <p>Since 27 April 2024 the Ease of Paying Taxes Act (RA 11976) states Philippine percentage tax and VAT on <strong>gross sales</strong>: a service counts in the quarter it is billed, paid or not. So a sent invoice from that date counts in its own quarter, and money that lands later does not count again. Money received before 27 April 2024 still counts when it landed, the rule at the time, so older quarters keep their figures. Money received after the change that no sent invoice explains &mdash; an advance, or work not billed yet &mdash; is left out and flagged for you to decide. Money collected after the change on an invoice issued before it counts when collected, as the VAT changeover says; the app tells you that no source it relied on says the same for percentage tax. Beside the gross sales sits the cash view, one row per receipt, by quarter, with the client, the channel, the foreign amount, the fee, the exact rate, the pesos, and whether that peso figure was <strong>confirmed against a statement or only computed</strong> &mdash; because a return should not be filed off estimates. It exports as CSV for the bookkeeper.</p>
+        <p>Since 27 April 2024 the Ease of Paying Taxes Act (RA 11976) states Philippine percentage tax and VAT on <strong>gross sales</strong>: a service counts in the quarter it is billed, paid or not. So a sent invoice from that date counts in its own quarter, and money that lands later does not count again. Money received before 27 April 2024 still counts when it landed, the rule at the time, whichever invoice it pays, so older quarters keep their figures. Money received after the change that no sent invoice explains &mdash; an advance, or work not billed yet &mdash; is left out and flagged for you to decide. Money collected after the change on an invoice issued before it counts when collected, as the VAT changeover says; the app tells you that no source it relied on says the same for percentage tax. Beside the gross sales sits the cash view, one row per receipt, by quarter, with the client, the channel, the foreign amount, the fee, the exact rate, the pesos, and whether that peso figure was <strong>confirmed against a statement or only computed</strong> &mdash; because a return should not be filed off estimates. It exports as CSV for the bookkeeper.</p>
 
         <h2>Money, exactly</h2>
         <p>Currency arithmetic is the whole risk in a tool like this, so it is worth stating what the code does.</p>
@@ -102,11 +102,11 @@
             </tr>
             <tr>
               <td><strong>Section 116, NIRC</strong> &mdash; percentage tax on gross sales (gross receipts before 27 April 2024)</td>
-              <td>Default 3.00%, <strong>editable</strong>. The rate was temporarily lowered and then restored, which is exactly why it is a field and not a constant.</td>
+              <td>Default 3.00%, <strong>editable</strong>. The CREATE Act (RA 11534) set it at 1% from 1 July 2020 to 30 June 2023; the app applies your one rate to every quarter and warns on a quarter in that period when your rate is not 1%.</td>
             </tr>
             <tr>
               <td><strong>RA 10963 (the TRAIN law)</strong> &mdash; the &#8369;3,000,000 VAT registration threshold and the optional 8% flat rate on gross receipts above &#8369;250,000</td>
-              <td>Threshold, rate and allowance are all <strong>editable fields</strong>. The app shows your rolling twelve-month gross sales as a percentage of the threshold you entered, and says something once you are inside 20% of it. The 8% figure is still worked on money received.</td>
+              <td>Threshold, rate and allowance are all <strong>editable fields</strong>. The app shows your rolling twelve-month gross sales as a percentage of the threshold you entered, and says something once you are inside 20% of it. Money received with no sent invoice behind it is shown beside that figure. The 8% figure is still worked on money received.</td>
             </tr>
             <tr>
               <td><strong>BIR Forms 1701Q, 1701A, 2551Q, 2550Q</strong></td>
@@ -181,7 +181,7 @@ dart format --output=none --set-exit-if-changed .</code></pre>
         <p>There is <strong>no cloud sync and no backend</strong>. The book lives on one device, two people cannot keep it at once, and there is <strong>no automatic backup</strong> &mdash; if the device is lost, wiped or reset, the book goes with it. The manual CSV and JSON export is the only backup, and you have to remember to take it.</p>
         <p>It <strong>does not send invoices, chase clients, move money or import statements</strong>. There is no Wise, Payoneer or GCash integration and no statement parser; payouts are entered from the receipt. It writes the figures and you send them.</p>
         <p><strong>One currency per invoice</strong>, and a payout can only settle an invoice raised in the currency it arrived in. A dollar invoice paid in pesos is two transactions, not one, and recording it as one would hide the conversion.</p>
-        <p>It is <strong>not an accounting package, not a tax filing tool and not tax advice</strong>. It does not track expenses, withholding tax certificates, payroll or your team&rsquo;s share; it produces no official receipt, fills in no return and submits nothing. Every rate and threshold is yours to set and to keep current, and the peso figures are only as good as what you enter &mdash; a payout without the landed figure typed in is marked <em>computed</em> everywhere it appears.</p>
+        <p>It is <strong>not an accounting package, not a tax filing tool and not tax advice</strong>. It does not track expenses, withholding tax certificates, payroll or your team&rsquo;s share; it is not a BIR-registered invoicing system, fills in no return and submits nothing. Every rate and threshold is yours to set and to keep current, and the peso figures are only as good as what you enter &mdash; a payout without the landed figure typed in is marked <em>computed</em> everywhere it appears.</p>
       </div>
     </section>
   </div>

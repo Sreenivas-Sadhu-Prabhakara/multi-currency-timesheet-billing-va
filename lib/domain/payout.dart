@@ -60,8 +60,8 @@ class Payout {
   final String id;
   final String clientId;
 
-  /// The date the money was credited - the date income is recognised, not the
-  /// date the invoice was raised.
+  /// The date the money was credited: the cash view, and the date it counts
+  /// for percentage tax and VAT only before `grossSalesRuleFrom` in bir_log.dart.
   final DateTime receivedAt;
 
   final PayoutChannel channel;

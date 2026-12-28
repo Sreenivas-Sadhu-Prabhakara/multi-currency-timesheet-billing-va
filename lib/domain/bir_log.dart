@@ -350,7 +350,23 @@ class QuarterSummary {
       TaxSettings.applyRate(grossSales, settings.percentageTaxBasisPoints);
 
   bool get hasUnconfirmed => unconfirmed.isPositive;
+
+  /// True for a quarter inside the CREATE Act's 1% period when the owner's
+  /// one rate is not 1%: the rate in Settings is applied to every quarter.
+  bool get rateWasReduced =>
+      quarter.start.isBefore(reducedRateUntil) &&
+      quarter.end.isAfter(reducedRateFrom) &&
+      settings.percentageTaxBasisPoints != reducedRateBasisPoints;
 }
+
+/// Tax Code s. 116 as amended by the CREATE Act (RA 11534): "effective July
+/// 1, 2020 until June 30, 2023, the rates shall be one percent (1%)". Source:
+/// lawphil.net, read 29 Dec 2026; see the rules table in README.md.
+final DateTime reducedRateFrom = DateTime(2020, 7, 1);
+
+/// The first day after the 1% period.
+final DateTime reducedRateUntil = DateTime(2023, 7, 1);
+const int reducedRateBasisPoints = 100;
 
 /// The whole income log, built from payouts.
 class IncomeLog {
@@ -441,11 +457,18 @@ class IncomeLog {
 
   /// Gross sales in the twelve months ending at [end] - the window the VAT
   /// registration threshold is tested against (Tax Code s. 109(CC)).
-  Money rolling12Months(DateTime end) {
+  Money rolling12Months(DateTime end) => _window(end, counted: true);
+
+  /// Money received in the same twelve months that no sent invoice accounts
+  /// for: not in [rolling12Months], and shown beside it so a book of payouts
+  /// with no invoices cannot read as far below the threshold.
+  Money unbilled12Months(DateTime end) => _window(end, counted: false);
+
+  Money _window(DateTime end, {required bool counted}) {
     final from = DateTime(end.year - 1, end.month, end.day);
     var sum = Money.zero(Currency.home);
     for (final s in sales) {
-      if (!s.basis.counts) continue;
+      if (s.basis.counts != counted) continue;
       if (s.date.isBefore(from) || s.date.isAfter(end)) continue;
       sum += s.home;
     }
@@ -453,14 +476,27 @@ class IncomeLog {
   }
 
   /// How close the rolling twelve months is to the owner's VAT threshold, in
-  /// whole percent. Over 100 means the threshold has been passed.
-  int thresholdPercent(DateTime end) {
+  /// whole percent, rounded half up: 100 can still be under it, so use
+  /// [thresholdPassed] to say whether it was passed.
+  int thresholdPercent(DateTime end) =>
+      percentOfThreshold(rolling12Months(end));
+
+  /// [amount] as a whole percent of the owner's VAT threshold.
+  int percentOfThreshold(Money amount) {
     if (settings.vatThresholdMinor <= 0) return 0;
     return divRoundHalfUp(
-      BigInt.from(rolling12Months(end).minor) * BigInt.from(100),
+      BigInt.from(amount.minor) * BigInt.from(100),
       BigInt.from(settings.vatThresholdMinor),
     );
   }
+
+  /// True only when [amount] is above the threshold: s. 109(CC) exempts sales
+  /// that "do not exceed" it, so reaching it exactly is not passing it.
+  bool passesThreshold(Money amount) =>
+      settings.vatThresholdMinor > 0 &&
+      amount.minor > settings.vatThresholdMinor;
+
+  bool thresholdPassed(DateTime end) => passesThreshold(rolling12Months(end));
 
   /// The flat-rate figure on [grossReceipts] for a year: the rate the owner
   /// entered, applied to receipts above the allowance they entered.
@@ -528,6 +564,19 @@ IncomeLog buildIncomeLog({
   bool sent(Invoice? i) => i != null && i.status == InvoiceStatus.sent;
   bool billedUnderNewRule(Invoice? i) =>
       sent(i) && !i!.issuedAt.isBefore(grossSalesRuleFrom);
+  // What money received before the change paid towards each invoice, in the
+  // invoice's currency. It counted when it landed, the rule then, so the
+  // invoice counts only for the rest.
+  final paidBeforeRule = <String, int>{};
+  for (final p in payouts) {
+    if (!p.receivedAt.isBefore(grossSalesRuleFrom)) continue;
+    if (p.incomeHome == null) continue; // not counted anywhere yet
+    for (final a in p.allocations) {
+      if (a.amount.currency != p.currency) continue;
+      paidBeforeRule[a.invoiceId] =
+          (paidBeforeRule[a.invoiceId] ?? 0) + a.amount.minor;
+    }
+  }
   for (final inv in invoices) {
     if (!billedUnderNewRule(inv)) continue;
     final home = inv.homeTotal;
@@ -535,14 +584,26 @@ IncomeLog buildIncomeLog({
       missingInvoiceRate++;
       continue;
     }
+    final paid = paidBeforeRule[inv.id] ?? 0;
+    final total = inv.total.minor;
+    final left = paid >= total ? 0 : total - paid;
+    final billed = paid <= 0 || total <= 0
+        ? home.minor
+        : divRoundHalfUp(
+            BigInt.from(home.minor) * BigInt.from(left),
+            BigInt.from(total),
+          );
+    if (paid > 0 && billed == 0) continue; // all of it counted when received
     final client = clientById[inv.clientId];
     sales.add(
       TaxableSale(
         date: inv.issuedAt,
         clientName: client?.name ?? 'Unknown client',
-        home: home,
+        home: Money(billed, Currency.home),
         basis: SaleBasis.billed,
-        document: inv.number,
+        document: paid > 0
+            ? '${inv.number} (less the part received before the change)'
+            : inv.number,
         zeroRatedVat: inv.zeroRatedVat,
         confirmed: true,
       ),
@@ -603,7 +664,8 @@ IncomeLog buildIncomeLog({
     }
 
     if (payout.receivedAt.isBefore(grossSalesRuleFrom)) {
-      add(oldHome + restHome, SaleBasis.collected);
+      // The receipts rule: all of it, whichever invoice it pays.
+      add(income.minor, SaleBasis.collected);
     } else {
       add(oldHome, SaleBasis.changeover);
       add(restHome, SaleBasis.unbilled);

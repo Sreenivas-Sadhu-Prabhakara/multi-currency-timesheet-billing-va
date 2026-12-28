@@ -369,6 +369,51 @@ void main() {
       );
     });
 
+    test('an advance received in an earlier, old-rule quarter stays there', () {
+      // Review fix: the March money counted when it landed (the receipts rule
+      // in force then), so Q1 keeps it and the May invoice counts only for
+      // the part not paid before the change.
+      final out = log(
+        [
+          payout(
+            id: 'p1',
+            at: DateTime(2024, 3, 20),
+            gross: 40000,
+            rateText: '56.00',
+            credited: 2240000,
+            allocations: const [
+              Allocation(invoiceId: 'i1', amount: Money(40000, Currency.usd)),
+            ],
+          ),
+          payout(
+            id: 'p2',
+            at: DateTime(2024, 3, 21),
+            gross: 30000,
+            rateText: '56.00',
+            credited: 1680000,
+            allocations: const [
+              Allocation(invoiceId: 'i2', amount: Money(30000, Currency.usd)),
+            ],
+          ),
+        ],
+        invoices: [
+          invoice('i1', '2024-004', 40000, DateTime(2024, 5, 2)),
+          // USD 1,200 at 56.25 = 67,500.00; a quarter of it was paid ahead.
+          invoice('i2', '2024-005', 120000, DateTime(2024, 5, 3)),
+        ],
+      );
+      final q1 = out.summaryFor(const TaxQuarter(2024, 1));
+      expect(q1.grossSales.minor, 2240000 + 1680000);
+      expect(q1.grossSales, q1.grossReceipts);
+      final q2 = out.summaryFor(const TaxQuarter(2024, 2));
+      // i1 was paid in full ahead: nothing more. i2: 900/1,200 of 67,500.00.
+      expect(q2.grossSales.minor, 5062500);
+      expect(
+        out.sales.where((s) => s.basis == SaleBasis.billed).single.document,
+        contains('2024-005'),
+      );
+    });
+
     test('a quarter wholly before the change is unchanged: receipts', () {
       final out = log(
         [payout(id: 'p1', at: DateTime(2023, 8, 1), credited: 6612345)],
@@ -425,6 +470,73 @@ void main() {
       // Threshold 3,000,000 pesos (300,000,000 centavos): 5.625m is 188%.
       expect(out.thresholdPercent(now), 188);
     });
+
+    test('reaching the threshold exactly is not passing it', () {
+      final now = DateTime(2026, 12, 31);
+      IncomeLog billed(int pesos) => buildIncomeLog(
+        payouts: const [],
+        invoices: [
+          Invoice(
+            id: 'i1',
+            number: '2026-001',
+            clientId: 'c2',
+            currency: Currency.php,
+            issuedAt: DateTime(2026, 6, 1),
+            status: InvoiceStatus.sent,
+            lines: [
+              InvoiceLine(
+                description: 'Retainer',
+                billableSeconds: 3600,
+                ratePerHour: Money(pesos, Currency.php),
+              ),
+            ],
+          ),
+        ],
+        clients: [northwind, local],
+        settings: const TaxSettings(),
+      );
+      // 2,999,999.52 rounds to 100% but is under; 3,000,000.00 is the limit
+      // itself (s. 109(CC): "do not exceed"); one centavo more passes it.
+      expect(billed(299999952).thresholdPercent(now), 100);
+      expect(billed(299999952).thresholdPassed(now), isFalse);
+      expect(billed(300000000).thresholdPassed(now), isFalse);
+      expect(billed(300000001).thresholdPassed(now), isTrue);
+    });
+
+    test('money with no invoice behind it is shown beside the 12 months', () {
+      final now = DateTime(2026, 12, 31);
+      final out = log([
+        payout(id: 'p1', at: DateTime(2026, 6, 1), credited: 6600000),
+        payout(id: 'p2', at: DateTime(2025, 6, 1), credited: 6600000),
+      ]);
+      expect(out.rolling12Months(now).isZero, isTrue);
+      expect(out.unbilled12Months(now).minor, 6600000, reason: 'p1 only');
+    });
+
+    test(
+      'quarters in the CREATE Act 1% period are flagged at another rate',
+      () {
+        final out = log([
+          payout(id: 'p1', at: DateTime(2023, 6, 30)),
+          payout(id: 'p2', at: DateTime(2023, 7, 1)),
+        ]);
+        expect(
+          out.summaryFor(const TaxQuarter(2023, 2)).rateWasReduced,
+          isTrue,
+        );
+        expect(
+          out.summaryFor(const TaxQuarter(2023, 3)).rateWasReduced,
+          isFalse,
+        );
+        final atOne = log([
+          payout(id: 'p1', at: DateTime(2023, 6, 30)),
+        ], settings: const TaxSettings(percentageTaxBasisPoints: 100));
+        expect(
+          atOne.summaryFor(const TaxQuarter(2023, 2)).rateWasReduced,
+          isFalse,
+        );
+      },
+    );
 
     test('a zero threshold reports zero rather than dividing by it', () {
       final out = log([
